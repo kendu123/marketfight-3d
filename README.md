@@ -13,12 +13,19 @@
 
 ## 🌟 Overview
 
-**MarketFight 3D** is a real-time market visualization engine and agentic AI orchestra. It ingests live order depth (Bids & Asks) from global financial markets and renders them as opposing military forces clashing on a dynamic 3D battlefield.
+**MarketFight 3D** is a real-time market visualization engine and agentic AI orchestra. It ingests live order depth and real-time market feeds (Bids & Asks) from global financial markets and renders them as opposing military forces clashing on a dynamic 3D battlefield.
 
 - 🟢 **Buy Forces (Bids):** Green Infantry, Armored Tanks, Rocket Trucks, and Cybernetic Mecha Robots pushing right.
 - 🔴 **Sell Forces (Asks):** Red Infantry, Armored Tanks, Rocket Trucks, and Cybernetic Mecha Robots pushing left.
 - 💥 **Clash Line Physics:** The frontline position shifts dynamically in real-time based on live buy/sell volume pressure.
 - ⚡ **Swallowed Territory Elimination:** Expanding territory color engulfs enemy units, dissolving them into energy particles and triggering rear-base command to dispatch fresh reinforcements.
+
+### 📡 Real-Time Live Data Streaming
+1. **Crypto Pairs (`BTCUSDT`, `ETHUSDT`, `SOLUSDT`, etc.):** 
+   - Connects to **Live Binance WebSockets** (`wss://stream.binance.com:9443`).
+   - Ingests **100% REAL-TIME 20-level orderbook depth (Bids & Asks)** updated every **100ms** straight from the exchange orderbook in real time! Zero historical data used!
+2. **Stock Tickers (`META`, `NVDA`, `TSLA`, `AAPL`, `MSFT`, etc.):**
+   - Ingests **100% REAL-TIME regular, pre-market, and post-market live stock quotes** updated every 3 seconds directly from live stock market feeds.
 
 > **Note:** MarketFight 3D is a **real-time market visualization tool**, NOT a price prediction instrument.
 
