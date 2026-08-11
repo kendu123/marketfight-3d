@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MarketFight 3D - Live Orderbook Battle Visualization & Agent Orchestra</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Google Fonts: Orbitron & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+  <!-- Three.js and OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <!-- Canvas Confetti for Victory Blast -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+<body>
+
+  <!-- 3D Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Top Tactical HUD -->
+  <header id="top-hud">
+    <div class="hud-brand">
+      <div class="logo-icon">⚔️</div>
+      <div>
+        <h1 class="logo-title">MARKETFIGHT <span class="badge-3d">3D</span></h1>
+        <div class="sub-title">Live Orderbook Battlefield & Orchestrated Agents</div>
+      </div>
+    </div>
+
+    <!-- Live Market Ticker & Expanded Stock Selector -->
+    <div class="hud-ticker-control">
+      <div class="select-wrapper">
+        <label for="ticker-select">PAIRS / STOCKS:</label>
+        <select id="ticker-select">
+          <optgroup label="🔥 LIVE CRYPTO PAIRS">
+            <option value="BTCUSDT">BTC / USDT (Bitcoin)</option>
+            <option value="ETHUSDT">ETH / USDT (Ethereum)</option>
+            <option value="SOLUSDT">SOL / USDT (Solana)</option>
+            <option value="BNBUSDT">BNB / USDT (Binance)</option>
+            <option value="DOGEUSDT">DOGE / USDT (Dogecoin)</option>
+            <option value="XRPUSDT">XRP / USDT (Ripple)</option>
+            <option value="AVAXUSDT">AVAX / USDT (Avalanche)</option>
+          </optgroup>
+
+          <optgroup label="💻 TECH & MAGNIFICENT 7">
+            <option value="NVDA">NVDA (NVIDIA Corp)</option>
+            <option value="TSLA">TSLA (Tesla Inc)</option>
+            <option value="AAPL">AAPL (Apple Inc)</option>
+            <option value="MSFT">MSFT (Microsoft Corp)</option>
+            <option value="AMZN">AMZN (Amazon.com)</option>
+            <option value="GOOGL">GOOGL (Alphabet Inc)</option>
+            <option value="META">META (Meta Platforms)</option>
+          </optgroup>
+
+          <optgroup label="⚡ CHIPS & AI LEADERBOARD">
+            <option value="AMD">AMD (Advanced Micro Devices)</option>
+            <option value="INTC">INTC (Intel Corp)</option>
+            <option value="SMCI">SMCI (Super Micro Computer)</option>
+            <option value="PLTR">PLTR (Palantir Technologies)</option>
+            <option value="AVGO">AVGO (Broadcom Inc)</option>
+          </optgroup>
+
+          <optgroup label="📈 MARKET INDEX & FINANCE">
+            <option value="SPY">SPY (S&P 500 ETF)</option>
+            <option value="QQQ">QQQ (Nasdaq 100 ETF)</option>
+            <option value="COIN">COIN (Coinbase Global)</option>
+            <option value="JPM">JPM (JPMorgan Chase)</option>
+            <option value="V">V (Visa Inc)</option>
+          </optgroup>
+
+          <optgroup label="🚀 MEME & HIGH VOLATILITY">
+            <option value="GME">GME (GameStop Corp)</option>
+            <option value="AMC">AMC (AMC Entertainment)</option>
+            <option value="RBLX">RBLX (Roblox Corp)</option>
+            <option value="UBER">UBER (Uber Tech)</option>
+            <option value="NFLX">NFLX (Netflix Inc)</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <!-- Custom Ticker Search Box -->
+      <div class="custom-ticker-wrapper">
+        <label for="custom-ticker-input">CUSTOM TICKER:</label>
+        <div class="input-btn-group">
+          <input type="text" id="custom-ticker-input" placeholder="e.g. HOOD, TSMC..." uppercase>
+          <button id="custom-ticker-btn" class="btn-sm">LOAD</button>
+        </div>
+      </div>
+
+      <div class="live-price-box">
+        <span class="price-label">LAST PRICE</span>
+        <span id="current-price">$0.00</span>
+        <span id="price-change" class="price-up">+0.00%</span>
+      </div>
+
+      <div class="feed-status">
+        <span class="pulse-dot"></span>
+        <span id="feed-text">LIVE FEED CONNECTED</span>
+        <span id="ping-text">14ms</span>
+      </div>
+    </div>
+
+    <!-- Camera & View Controls -->
+    <div class="hud-view-controls">
+      <button id="audio-toggle-btn" class="btn-tactical active">🔊 AUDIO ON</button>
+      <button id="cam-iso" class="btn-tactical active">🕹️ ISO</button>
+      <button id="cam-top" class="btn-tactical">🛰️ TOP</button>
+      <button id="cam-clash" class="btn-tactical">💥 CLASH</button>
+      <button id="toggle-agents-btn" class="btn-orchestra glow">
+        <span class="icon">🎼</span> AGENT HUD <span id="agent-count-badge" class="pill">7</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Market Tug-of-War Pressure Bar -->
+  <div id="pressure-hud">
+    <div class="pressure-header">
+      <span class="green-text">BUY FORCES (BIDS): <span id="buy-volume-txt">$0</span></span>
+      <span class="clash-label">MID PRICE CLASH LINE</span>
+      <span class="red-text">SELL FORCES (ASKS): <span id="sell-volume-txt">$0</span></span>
+    </div>
+    <div class="bar-track">
+      <div id="buy-bar" class="bar-fill green-fill" style="width: 50%;">
+        <span id="buy-pct-txt">50%</span>
+      </div>
+      <div id="sell-bar" class="bar-fill red-fill" style="width: 50%;">
+        <span id="sell-pct-txt">50%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Orderbook Depth HUD (Bottom Left) -->
+  <div id="orderbook-hud" class="glass-panel">
+    <div class="panel-header">
+      <span class="title">📊 LIVE ORDER DEPTH</span>
+      <button id="minimize-ob-btn" class="btn-icon">─</button>
+    </div>
+    <div class="ob-content">
+      <div class="ob-column red-column">
+        <div class="col-title">ASKS (SELL WALLS)</div>
+        <div id="asks-list" class="ob-rows"></div>
+      </div>
+      <div class="ob-column green-column">
+        <div class="col-title">BIDS (BUY WALLS)</div>
+        <div id="bids-list" class="ob-rows"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Legend & Battlefield Unit Guide (Bottom Right) -->
+  <div id="legend-hud" class="glass-panel">
+    <div class="panel-header">
+      <span class="title">🎖️ BATTLE UNIT LEGEND</span>
+    </div>
+    <div class="legend-items">
+      <div class="legend-row">
+        <span class="unit-icon green-icon">🪖</span>
+        <span class="unit-desc"><strong>Infantry Squads:</strong> Small Limit Orders (&lt;$10k)</span>
+      </div>
+      <div class="legend-row">
+        <span class="unit-icon green-icon">🚜</span>
+        <span class="unit-desc"><strong>Tanks:</strong> Medium Limit Walls ($10k-$50k)</span>
+      </div>
+      <div class="legend-row">
+        <span class="unit-icon green-icon">🚀</span>
+        <span class="unit-desc"><strong>Rockets:</strong> Whale Orders ($50k-$100k)</span>
+      </div>
+      <div class="legend-row">
+        <span class="unit-icon green-icon">🤖</span>
+        <span class="unit-desc"><strong>Cyber Robots:</strong> Heavy Mecha Orders (&gt;$100k)</span>
+      </div>
+      <div class="legend-note">
+        * Units spawn in real-time as bids & asks update. Clash winner breaks enemy lines!
+      </div>
+    </div>
+  </div>
+
+  <!-- Agent Orchestra Control Panel (Slide-Over HUD) -->
+  <aside id="agent-orchestra-panel" class="glass-panel drawer">
+    <div class="panel-header">
+      <div class="title-group">
+        <span class="icon">🎼</span>
+        <h2>DEV AGENT ORCHESTRA</h2>
+      </div>
+      <button id="close-agents-btn" class="btn-icon">✕</button>
+    </div>
+
+    <div class="orchestra-summary-card">
+      <div class="status-badge active"><span class="pulse-dot"></span> ORCHESTRA RUNNING</div>
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <span class="m-val" id="active-agents-count">7 / 7</span>
+          <span class="m-lbl">Agents Active</span>
+        </div>
+        <div class="metric-box">
+          <span class="m-val" id="orchestra-phase">Phase 6: LiveOps</span>
+          <span class="m-lbl">Current Stage</span>
+        </div>
+        <div class="metric-box">
+          <span class="m-val" id="fps-val">60 FPS</span>
+          <span class="m-lbl">3D Engine Health</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7 Agent Roster Cards -->
+    <div class="agents-roster">
+      
+      <!-- Agent 1 -->
+      <div class="agent-card active" id="agent-orchestrator">
+        <div class="agent-avatar">🎼</div>
+        <div class="agent-info">
+          <div class="agent-name">Dev Orchestrator</div>
+          <div class="agent-role">Skill: <code>dev-orchestrator</code></div>
+          <div class="agent-status-msg">Routing orderbook events to visualization pipeline...</div>
+        </div>
+        <div class="agent-state-pill running">CONDUCTING</div>
+      </div>
+
+      <!-- Agent 2 -->
+      <div class="agent-card completed" id="agent-concept">
+        <div class="agent-avatar">💡</div>
+        <div class="agent-info">
+          <div class="agent-name">Concept Architect</div>
+          <div class="agent-role">Skill: <code>concept-architect</code></div>
+          <div class="agent-status-msg">Defined Infantry/Tank/Rocket scaling rules & GDD</div>
+        </div>
+        <div class="agent-state-pill done">DONE</div>
+      </div>
+
+      <!-- Agent 3 -->
+      <div class="agent-card completed" id="agent-system">
+        <div class="agent-avatar">📐</div>
+        <div class="agent-info">
+          <div class="agent-name">System Architect</div>
+          <div class="agent-role">Skill: <code>system-architect</code></div>
+          <div class="agent-status-msg">Three.js WebGL & WebSocket pipeline ready</div>
+        </div>
+        <div class="agent-state-pill done">DONE</div>
+      </div>
+
+      <!-- Agent 4 -->
+      <div class="agent-card active" id="agent-core">
+        <div class="agent-avatar">⚔️</div>
+        <div class="agent-info">
+          <div class="agent-name">Core Developer</div>
+          <div class="agent-role">Skill: <code>core-developer</code></div>
+          <div class="agent-status-msg">Rendering 3D units, clash line & laser particles</div>
+        </div>
+        <div class="agent-state-pill running">CODING</div>
+      </div>
+
+      <!-- Agent 5 -->
+      <div class="agent-card active" id="agent-qa">
+        <div class="agent-avatar">🎯</div>
+        <div class="agent-info">
+          <div class="agent-name">QA Balance Engineer</div>
+          <div class="agent-role">Skill: <code>qa-balance-engineer</code></div>
+          <div class="agent-status-msg">Monitoring 60 FPS, win conditions & collision bounds</div>
+        </div>
+        <div class="agent-state-pill running">TESTING</div>
+      </div>
+
+      <!-- Agent 6 -->
+      <div class="agent-card active" id="agent-devops">
+        <div class="agent-avatar">🚀</div>
+        <div class="agent-info">
+          <div class="agent-name">DevOps Release</div>
+          <div class="agent-role">Skill: <code>devops-release</code></div>
+          <div class="agent-status-msg">Serving production WebGL bundle locally</div>
+        </div>
+        <div class="agent-state-pill running">DEPLOYED</div>
+      </div>
+
+      <!-- Agent 7 -->
+      <div class="agent-card active" id="agent-liveops">
+        <div class="agent-avatar">🛰️</div>
+        <div class="agent-info">
+          <div class="agent-name">LiveOps Maintainer</div>
+          <div class="agent-role">Skill: <code>liveops-maintainer</code></div>
+          <div class="agent-status-msg">Ingesting live orderbook feed & streaming telemetry</div>
+        </div>
+        <div class="agent-state-pill running">STREAMING</div>
+      </div>
+
+    </div>
+
+    <!-- Agent Terminal / Thought Log -->
+    <div class="agent-terminal-box">
+      <div class="term-header">
+        <span>💻 REAL-TIME AGENT LOG STREAM</span>
+        <button id="clear-log-btn">Clear</button>
+      </div>
+      <div id="agent-terminal-output" class="term-body">
+        <div class="log-line"><span class="log-time">[14:21:00]</span> <span class="log-agent">[Orchestrator]</span> Initiating MarketFight 3D orchestra...</div>
+        <div class="log-line"><span class="log-time">[14:21:01]</span> <span class="log-agent">[Concept]</span> Expanded stock catalog & custom ticker search active.</div>
+        <div class="log-line"><span class="log-time">[14:21:02]</span> <span class="log-agent">[System]</span> Binance WebSocket & Dynamic Equity Depth parsers ready.</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Round Victory Reset Modal -->
+  <div id="victory-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div id="winner-badge" class="winner-title green-win">GREEN BUY FORCES WIN THE ROUND!</div>
+      <div class="winner-sub">The orderbook pressure pushed past enemy base depth!</div>
+      <div class="win-stats">
+        <div class="stat"><span class="lbl">Round Dominance:</span> <span id="win-pct" class="val">100%</span></div>
+        <div class="stat"><span class="lbl">Whale Order Surge:</span> <span id="win-surge" class="val">$142,500</span></div>
+      </div>
+      <button id="next-round-btn" class="btn-action">NEXT ROUND (RESET BATTLEFIELD)</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
