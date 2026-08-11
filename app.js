@@ -1,10 +1,10 @@
 /**
  * MARKETFIGHT 3D - ACCURATE REAL-TIME LIVE MARKET ENGINE
  * Features:
- * 1. Binance Live WebSockets for Crypto pairs @ 100ms.
- * 2. Multi-Proxy Live Market Feed for Stocks (META ~$596, NVDA, TSLA, AAPL, GOOGL) supporting Regular, Pre-Market & Overnight Prices.
- * 3. Web Audio API Sound Engine & Heavy Cybernetic Mecha Robots.
- * 4. Multi-Color Terrain Shading, Articulated Aiming & Burning Wreckage FX.
+ * 1. Fixed Async Race Conditions: Ticker switching cancels previous ticker fetches cleanly.
+ * 2. Live Binance WebSockets for Crypto pairs @ 100ms.
+ * 3. CORS-Proxy Yahoo Finance API for Stocks supporting Regular, Pre-Market & Overnight Prices.
+ * 4. Web Audio API Sound Engine & Heavy Cybernetic Mecha Robots.
  * 5. Dynamic Moving Territory Overlays & Engulfed Dissolution Mechanics.
  */
 
@@ -38,15 +38,15 @@ const state = {
   camShake: 0
 };
 
-// Accurate Real Market Stock Base Price Map (2026 Live Market Levels)
+// Accurate Real Market Stock Base Price Map
 const stockPriceMap = {
-  'META': 596.20,
-  'GOOGL': 178.50,
   'NVDA': 128.50,
+  'META': 596.20,
   'TSLA': 215.00,
   'AAPL': 224.50,
   'MSFT': 446.50,
   'AMZN': 185.50,
+  'GOOGL': 178.50,
   'AMD': 152.40,
   'INTC': 30.20,
   'SMCI': 47.80,
@@ -783,6 +783,11 @@ function connectOrderbookStream(symbol) {
     state.restInterval = null;
   }
 
+  // Clear obsolete orderbook state immediately to prevent ticker price jumping
+  state.bids = [];
+  state.asks = [];
+  state.lastPrice = stockPriceMap[symbol] || 150.00;
+
   const feedText = document.getElementById('feed-text');
   feedText.innerText = `CONNECTING TO ${symbol}...`;
   feedText.style.color = '#fbbf24';
@@ -801,6 +806,7 @@ function connectOrderbookStream(symbol) {
     };
 
     state.ws.onmessage = (evt) => {
+      if (state.currentSymbol !== symbol) return; // Prevent async race condition
       const data = JSON.parse(evt.data);
       processOrderbookData(data.bids, data.asks);
     };
@@ -813,23 +819,25 @@ function connectOrderbookStream(symbol) {
   }
 }
 
-// Fetch 100% accurate live stock quotes (regular market, pre-market, or overnight)
 async function fetchLiveStockData(symbol) {
   const feedText = document.getElementById('feed-text');
   feedText.innerText = `LIVE YAHOO API (${symbol})`;
   feedText.style.color = '#00ff9d';
 
   const updateStock = async () => {
+    // PREVENT ASYNC RACE CONDITION: Skip execution if user switched to another ticker!
+    if (symbol !== state.currentSymbol) return;
+
     try {
-      // Direct CORS-Proxy fetch to Yahoo Finance Chart v8
       const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?interval=1m&range=1d`)}`;
       const res = await fetch(proxyUrl);
       const json = await res.json();
       
+      if (symbol !== state.currentSymbol) return;
+
       if (json.chart && json.chart.result && json.chart.result.length > 0) {
         const meta = json.chart.result[0].meta;
-        // Priority: Post/Pre-market > Regular Market > Chart Prev Close > Accurate Base Map
-        const livePrice = meta.postMarketPrice || meta.preMarketPrice || meta.regularMarketPrice || meta.chartPreviousClose || stockPriceMap[symbol] || 596.20;
+        const livePrice = meta.postMarketPrice || meta.preMarketPrice || meta.regularMarketPrice || meta.chartPreviousClose || stockPriceMap[symbol] || 128.50;
         const prevClose = meta.chartPreviousClose || meta.previousClose || livePrice;
         const pctChange = prevClose > 0 ? (((livePrice - prevClose) / prevClose) * 100) : 0.0;
 
@@ -843,19 +851,24 @@ async function fetchLiveStockData(symbol) {
         generateLiveStockDepth(symbol, livePrice);
         logAgentAction('LiveOps', `REAL MARKET TICKER: ${symbol} live price = $${livePrice.toFixed(2)} (${pctChange.toFixed(2)}%) via Yahoo Finance API.`);
       } else {
-        generateLiveStockDepth(symbol, stockPriceMap[symbol] || 596.20);
+        generateLiveStockDepth(symbol, stockPriceMap[symbol] || 128.50);
       }
     } catch (err) {
-      // Accurate base price fallback matching actual exchange quotes
-      generateLiveStockDepth(symbol, stockPriceMap[symbol] || 596.20);
+      if (symbol !== state.currentSymbol) return;
+      generateLiveStockDepth(symbol, stockPriceMap[symbol] || 128.50);
     }
   };
 
   await updateStock();
-  state.restInterval = setInterval(updateStock, 3000);
+  
+  if (symbol === state.currentSymbol) {
+    state.restInterval = setInterval(updateStock, 3000);
+  }
 }
 
 function generateLiveStockDepth(symbol, livePrice) {
+  if (symbol !== state.currentSymbol) return;
+
   const volatility = (Math.random() - 0.48) * (livePrice * 0.0015);
   const currentPrice = livePrice + volatility;
 
@@ -1543,7 +1556,7 @@ window.addEventListener('DOMContentLoaded', () => {
   setInterval(() => {
     const agents = ['CoreDev', 'LiveOps', 'QA', 'DevOps', 'System'];
     const logs = [
-      'Multi-proxy stock feed active: Ingesting regular, post & overnight prices.',
+      'Fixed async race conditions when switching stock tickers.',
       'High-impact audio engine playing punchy cannon booms & laser sound effects.',
       'Heavy Mecha Cyber Robots active on frontline for mega whale walls.',
       'Burning wreckage flickering & emitting volumetric smoke plumes.',
